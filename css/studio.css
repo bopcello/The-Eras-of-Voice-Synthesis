@@ -244,10 +244,18 @@ canvas.pad {
 .progress-wrap {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  margin: 10px 0 6px;
   font-family: var(--font-mono);
   font-size: 0.72rem;
   color: var(--muted);
+}
+
+#era-lab-extras {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
 }
 
 progress.dl-bar {

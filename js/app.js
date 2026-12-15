@@ -387,7 +387,6 @@ async function renderEraPanel() {
         </div>
         <div class="progress-wrap hidden" id="neural-progress-wrap">
           <progress class="dl-bar" id="neural-progress" max="100" value="0"></progress>
-          <span id="neural-progress-lbl">0%</span>
         </div>
         <div class="spec-box" id="neural-status">Hardware Probe: ${probe.cores} cores, ${probe.memGB} GB RAM, WebGPU=${probe.hasWebGPU}\nRecommended: ${probe.label} (${probe.expectedRTF})</div>`;
       document.getElementById('btn-load-neural').onclick = async () => {
@@ -395,17 +394,14 @@ async function renderEraPanel() {
         const stEl = document.getElementById('neural-status');
         const pWrap = document.getElementById('neural-progress-wrap');
         const pBar = document.getElementById('neural-progress');
-        const pLbl = document.getElementById('neural-progress-lbl');
         pWrap.classList.remove('hidden');
         try {
           await loadFrontierNeuralModel(tierId, ({ pct, text }) => {
             pBar.value = pct;
-            pLbl.textContent = text;
             stEl.textContent = text;
           });
         } catch (err) {
           pBar.value = 0;
-          pLbl.textContent = 'Download failed';
           stEl.textContent = `Could not load ONNX weights (${err.message}). Browser TTS fallback remains active.`;
         }
       };
