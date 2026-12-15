@@ -4,16 +4,16 @@
 // and live moving lips & throat.
 
 const DECIMATE_GRID = {
-  '1939': 3,
-  '1953': 5,
-  '1962': 8,
-  '1971': 12,
-  '1980': 18,
-  '1990': 26,
-  '1996': 38,
-  '2000': 56,
-  '2016': 0,   // Full raw 17,684 tris
-  '2017': -1,  // 1-to-4 subdivided 70,736 tris
+  '1939': 7,    // ~203 tris
+  '1953': 10,   // ~392 tris
+  '1962': 14,   // ~758 tris
+  '1971': 20,   // ~1,412 tris
+  '1980': 30,   // ~2,678 tris
+  '1990': 52,   // ~5,043 tris
+  '1996': 120,  // ~9,193 tris
+  '2000': 0,    // 17,684 tris (full LeePerrySmith.glb)
+  '2016': -2,   // 35,368 tris (1-to-2 midpoint split)
+  '2017': -1,   // 70,736 tris (1-to-4 subdivision)
   'mobile': -1
 };
 
@@ -153,6 +153,44 @@ function decimateByGrid(base, gridN) {
     outIdx.push(a, b, c);
   }
   return expandIndexedMesh(newVerts, new Uint32Array(outIdx));
+}
+
+function subdivide1to2(base) {
+  const { verts, indices } = base;
+  const nTris = indices.length / 3;
+  const positions = new Float32Array(nTris * 2 * 9);
+  const normals = new Float32Array(nTris * 2 * 9);
+  const partIds = new Float32Array(nTris * 2 * 3);
+
+  let p = 0, q = 0;
+  const emitTri = (a, b, c) => {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    nx /= len; ny /= len; nz /= len;
+    positions[p] = a[0]; positions[p+1] = a[1]; positions[p+2] = a[2];
+    positions[p+3] = b[0]; positions[p+4] = b[1]; positions[p+5] = b[2];
+    positions[p+6] = c[0]; positions[p+7] = c[1]; positions[p+8] = c[2];
+    normals[p] = nx; normals[p+1] = ny; normals[p+2] = nz;
+    normals[p+3] = nx; normals[p+4] = ny; normals[p+5] = nz;
+    normals[p+6] = nx; normals[p+7] = ny; normals[p+8] = nz;
+    partIds[q] = tagPartId(a[0], a[1], a[2]);
+    partIds[q+1] = tagPartId(b[0], b[1], b[2]);
+    partIds[q+2] = tagPartId(c[0], c[1], c[2]);
+    p += 9; q += 3;
+  };
+
+  for (let t = 0; t < nTris; t++) {
+    const i0 = indices[t * 3] * 3, i1 = indices[t * 3 + 1] * 3, i2 = indices[t * 3 + 2] * 3;
+    const a = [verts[i0], verts[i0+1], verts[i0+2]];
+    const b = [verts[i1], verts[i1+1], verts[i1+2]];
+    const c = [verts[i2], verts[i2+1], verts[i2+2]];
+    const m = [(b[0]+c[0])*0.5, (b[1]+c[1])*0.5, (b[2]+c[2])*0.5];
+    emitTri(a, b, m);
+    emitTri(a, m, c);
+  }
+  return { positions, normals, partIds, triCount: nTris * 2 };
 }
 
 function subdivide1to4(base) {
@@ -398,8 +436,9 @@ export class Head3DEngine {
 
   _buildForEra(eraId) {
     if (!this.baseHead) return this.placeholder;
-    const g = DECIMATE_GRID[eraId] ?? 18;
+    const g = DECIMATE_GRID[eraId] ?? 30;
     if (g === 0) return expandIndexedMesh(this.baseHead.verts, this.baseHead.indices);
+    if (g === -2) return subdivide1to2(this.baseHead);
     if (g === -1) return subdivide1to4(this.baseHead);
     return decimateByGrid(this.baseHead, g);
   }
