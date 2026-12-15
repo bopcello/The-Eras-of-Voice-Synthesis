@@ -420,8 +420,17 @@ async function renderEraPanel() {
         if (res.useBrowserTTS && 'speechSynthesis' in window) {
           window.speechSynthesis.cancel();
           const u = new SpeechSynthesisUtterance(txt);
+          u.onstart = () => { liveControlTelemetry = { f0: 145, f1: 540, f2: 1450, voicing: 0.9 }; };
+          u.onboundary = () => {
+            liveControlTelemetry = {
+              f0: 120 + Math.random() * 50,
+              f1: 350 + Math.random() * 380,
+              f2: 1000 + Math.random() * 1100,
+              voicing: 0.85
+            };
+          };
+          u.onend = () => { liveControlTelemetry = { f0: 125, f1: 350, f2: 1200, voicing: 0 }; };
           window.speechSynthesis.speak(u);
-          liveControlTelemetry = { f0: 140, f1: 540, f2: 1450, voicing: 0.9 };
           return;
         }
       }
@@ -478,13 +487,29 @@ const eraCanvas = document.getElementById('vis-era');
 
 function loop(ms) {
   const nowSec = ms * 0.001;
+  const browserSpeaking = ('speechSynthesis' in window) && window.speechSynthesis.speaking;
   const live = audio.getLiveTelemetry();
-  const tel = live || (audio.isPlaying ? liveControlTelemetry : { ...liveControlTelemetry, voicing: 0 });
+  const tel = live || (audio.isPlaying || browserSpeaking ? liveControlTelemetry : { ...liveControlTelemetry, voicing: 0 });
   head3D.setTelemetry(tel);
   head3D.render(nowSec);
 
   if (audio.isPlaying) {
     audio.getTimeAndFreq(timeBuf, freqBuf);
+  } else if (browserSpeaking) {
+    // Browser SpeechSynthesis bypasses WebAudio nodes; drive oscilloscope & FFT from live articulation state
+    const f0 = tel.f0 || 140;
+    const f1 = tel.f1 || 520;
+    const f2 = tel.f2 || 1450;
+    for (let i = 0; i < timeBuf.length; i++) {
+      const t = nowSec + i / 16000;
+      timeBuf[i] = 0.42 * Math.sin(2 * Math.PI * f0 * t) + 0.25 * Math.sin(2 * Math.PI * f1 * t) + 0.12 * Math.sin(2 * Math.PI * f2 * t);
+    }
+    for (let k = 0; k < freqBuf.length; k++) {
+      const hz = (k / freqBuf.length) * 8000;
+      const e1 = Math.exp(-0.5 * Math.pow((hz - f1) / 140, 2));
+      const e2 = Math.exp(-0.5 * Math.pow((hz - f2) / 220, 2));
+      freqBuf[k] = Math.min(255, Math.round((e1 * 210 + e2 * 150) * (0.8 + 0.2 * Math.sin(nowSec * 22))));
+    }
   } else {
     timeBuf.fill(0);
     freqBuf.fill(0);

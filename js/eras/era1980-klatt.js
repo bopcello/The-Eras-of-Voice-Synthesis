@@ -8,7 +8,6 @@ export function create1980State(fs = 10000) {
     fs,
     phase: 0,
     prevRad: 0,
-    prevVoice: 0,
     rgp: mk(), rgz: mk(),
     rnz: mk(), rnp: mk(),
     rc: [mk(), mk(), mk(), mk(), mk()],
@@ -42,7 +41,8 @@ function dbToLin(db) {
 
 /**
  * Dedicated Era 5 Decoder: KLSYN80 Hybrid Cascade/Parallel Formant Synthesizer
- * with RGP/RGZ glottal shaping and RNP/RNZ nasal pole-zero pair.
+ * Impulse train -> RGP (0 Hz, 100 Hz) glottal shaper -> R1..R5 cascade (sonorants)
+ * and parallel A1..A6 frication branch, followed by 1 - z^-1 lip radiation.
  */
 export function decodeEra1980Klatt(
   { f0 = 125, f1 = 520, f2 = 1190, f3 = 2390, b1 = 60, b2 = 90, b3 = 130, av = 60, ah = 0, af = 0, fnz = 270, fnp = 270, sw = 0 },
@@ -55,19 +55,19 @@ export function decodeEra1980Klatt(
 
   for (let n = 0; n < N; n++) {
     state.phase += f0 / fs;
-    if (state.phase >= 1) state.phase -= 1;
+    let imp = 0;
+    if (state.phase >= 1) {
+      state.phase -= 1;
+      imp = 1.0;
+    }
 
-    // Natural Rosenberg-like glottal pulse shaped through RGP (0 Hz, 100 Hz)
-    const Tp = 0.42, Tn = 0.16;
-    let rawGlot = 0;
-    if (state.phase < Tp) rawGlot = 0.5 * (1 - Math.cos((Math.PI * state.phase) / Tp));
-    else if (state.phase < Tp + Tn) rawGlot = Math.cos((Math.PI * (state.phase - Tp)) / (2 * Tn));
+    // Authentic KLSYN80 glottal source: impulse train shaped by RGP (0 Hz, 100 Hz)
+    // Giving -12 dB/oct natural glottal rolloff (canceled to -6 dB/oct by lip radiation 1 - z^-1)
+    const glot = klattRes(state.rgp, imp, 0, 100, fs) * gV * 18.0;
+    const asp = (Math.random() * 2 - 1) * gH * 0.25;
+    const fric = (Math.random() * 2 - 1) * gF * 0.35;
 
-    const glot = klattRes(state.rgp, rawGlot, 0, 120, fs) * gV;
-    const asp = (Math.random() * 2 - 1) * gH * 0.35;
-    const fric = (Math.random() * 2 - 1) * gF * 0.45;
-
-    // Cascade branch (sonorants)
+    // Cascade branch (sonorants: vowels, glides, nasals)
     let cas = 0;
     if (sw === 0) {
       let x = glot + asp;
@@ -78,23 +78,24 @@ export function decodeEra1980Klatt(
       x = klattRes(state.rc[0], x, f1, b1, fs);
       x = klattRes(state.rc[1], x, f2, b2, fs);
       x = klattRes(state.rc[2], x, f3, b3, fs);
-      x = klattRes(state.rc[3], x, 3500, 200, fs);
-      x = klattRes(state.rc[4], x, 4300, 300, fs);
+      x = klattRes(state.rc[3], x, 3300, 220, fs);
+      x = klattRes(state.rc[4], x, 3850, 280, fs);
       cas = x;
     }
 
-    // Parallel branch (fricatives / bursts)
-    const dGlot = glot - state.prevVoice;
-    state.prevVoice = glot;
-    const pIn = fric + dGlot * 0.15;
-    const par =
-      klattRes(state.rp[1], pIn, f2, b2, fs) * 0.3 -
-      klattRes(state.rp[2], pIn, f3, b3, fs) * 0.5 +
-      klattRes(state.rp[3], pIn, 3800, 350, fs) * 0.8 +
-      pIn * 0.15;
+    // Parallel branch (driven purely by frication noise when sw=0, or full parallel when sw=1)
+    let par = 0;
+    if (gF > 0.001 || sw === 1) {
+      const pIn = fric + (sw === 1 ? glot * 0.2 : 0);
+      par =
+        klattRes(state.rp[1], pIn, f2, b2, fs) * 0.25 -
+        klattRes(state.rp[2], pIn, f3, b3, fs) * 0.45 +
+        klattRes(state.rp[3], pIn, 3800, 350, fs) * 0.75 +
+        pIn * 0.12;
+    }
 
     const sum = cas + par;
-    const rad = (sum - state.prevRad) * 2.4;
+    const rad = (sum - state.prevRad) * 1.5;
     state.prevRad = sum;
     outBuf[n] = Math.max(-0.98, Math.min(0.98, rad));
   }
