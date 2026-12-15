@@ -31,15 +31,13 @@ function stepResonator(res, x, F, B, fs) {
  * supporting both Lawrence's PAT (Parallel) and Fant's OVE I (Cascade).
  */
 export function decodeEra1953Formant(
-  { f0 = 125, f1 = 520, f2 = 1190, f3 = 2390, b1 = 60, b2 = 90, b3 = 130, av = 1, an = 0, topology = 'cascade', locked = true },
+  { f0 = 125, f1 = 520, f2 = 1190, f3 = 2390, av = 1, an = 0, topology = 'cascade' },
   state,
   outBuf
 ) {
   const fs = state.fs;
   const N = outBuf.length;
-  const B1 = locked ? 60 : b1;
-  const B2 = locked ? 90 : b2;
-  const B3 = locked ? 130 : b3;
+  const B1 = 60, B2 = 90, B3 = 130;
 
   for (let n = 0; n < N; n++) {
     state.phase += f0 / fs;

@@ -26,10 +26,10 @@ function synthDiphonePeriod(f, b, v, n, fs, T0) {
  * Dedicated Era 6 Decoder: TD-PSOLA with 2*T0 Hanning analysis windows,
  * target synthesis pitch marks, and normalized overlap-add.
  */
-export function decodeEra1990PSOLA(events, { pitchScale = 1.0, timeScale = 1.0, locked = true } = {}) {
+export function decodeEra1990PSOLA(events, { pitchScale = 1.0, timeScale = 1.0 } = {}) {
   const fs = 16000;
-  const beta = locked ? Math.max(0.6, Math.min(1.6, pitchScale)) : pitchScale;
-  const alpha = locked ? Math.max(0.5, Math.min(2.0, timeScale)) : timeScale;
+  const beta = Math.max(0.6, Math.min(1.6, pitchScale));
+  const alpha = Math.max(0.5, Math.min(2.0, timeScale));
 
   const totalDur = events.reduce((s, e) => s + e.dur * alpha, 0);
   const out = new Float32Array(Math.ceil(totalDur * fs));

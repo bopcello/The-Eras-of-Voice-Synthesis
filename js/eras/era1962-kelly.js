@@ -51,12 +51,12 @@ function glottalPulse1961(phi) {
  * waveguide (21 oral + 6+1 nasal @ Junction 11) + 12-bit 10 kHz DAC + 4.2 kHz LPF.
  */
 export function decodeEra1962KellyLochbaum(
-  { area21, velumArea = 0, f0 = 130, glottalGain = 1, noiseGain = 0, gamma = 0.995, locked = true },
+  { area21, velumArea = 0, f0 = 130, glottalGain = 1, noiseGain = 0 },
   state,
   outBuf10k
 ) {
   const N = outBuf10k.length;
-  const gLoss = locked ? 0.995 : gamma;
+  const gLoss = 0.995;
   const A = area21;
   const An = [velumArea, ...NASAL_FIXED_AREAS];
 
@@ -129,7 +129,7 @@ export function decodeEra1962KellyLochbaum(
 
     // 12-bit DAC quantization + 4-pole Butterworth 4.2 kHz @ 10 kHz
     const clamped = Math.max(-1, Math.min(1, rad20k * 45.0));
-    const q12 = locked ? Math.round(clamped * 2047) / 2047 : clamped;
+    const q12 = Math.round(clamped * 2047) / 2047;
     const f1 = biquadLPF(q12, state.b1, 4200, 0.5412, 10000);
     const f2 = biquadLPF(f1, state.b2, 4200, 1.3066, 10000);
     outBuf10k[n] = f2;

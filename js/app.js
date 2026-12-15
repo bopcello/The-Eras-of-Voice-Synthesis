@@ -46,7 +46,6 @@ function buildTelemetryTrack(events) {
 }
 
 function renderEventsForEra(eraId, events, textStr = '') {
-  const locked = true;
   const era = ERAS.find(e => e.id === eraId);
   const fs = era.sampleRate;
 
@@ -60,8 +59,7 @@ function renderEventsForEra(eraId, events, textStr = '') {
         keys10: phonemeToVoderKeys(ev),
         wristBar: ev.v,
         footPedalHz: ev.f0 || 125,
-        stopKey: (ev.ph === 'D' || ev.ph === 'G') ? 1 : 0,
-        locked
+        stopKey: (ev.ph === 'D' || ev.ph === 'G') ? 1 : 0
       }, st, buf);
       chunks.push(buf);
     }
@@ -76,7 +74,7 @@ function renderEventsForEra(eraId, events, textStr = '') {
       const buf = new Float32Array(n);
       decodeEra1953Formant({
         f0: ev.f0 || 125, f1: ev.f[0], f2: ev.f[1], f3: ev.f[2],
-        av: ev.v, an: ev.n, topology: formant1953State.topology, locked
+        av: ev.v, an: ev.n, topology: formant1953State.topology
       }, st, buf);
       chunks.push(buf);
     }
@@ -86,7 +84,6 @@ function renderEventsForEra(eraId, events, textStr = '') {
   if (eraId === '1962') {
     const st = create1962State();
     const chunks = [];
-    const gamma = 0.995;
     for (const ev of events) {
       const n = Math.max(1, Math.round(ev.dur * st.fsOut));
       const buf = new Float32Array(n);
@@ -95,9 +92,7 @@ function renderEventsForEra(eraId, events, textStr = '') {
         velumArea: ev.nas || 0,
         f0: ev.f0 || 130,
         glottalGain: ev.v,
-        noiseGain: ev.n,
-        gamma,
-        locked
+        noiseGain: ev.n
       }, st, buf);
       chunks.push(buf);
     }
@@ -111,7 +106,7 @@ function renderEventsForEra(eraId, events, textStr = '') {
       const n = Math.max(1, Math.round(ev.dur * fs));
       const buf = new Float32Array(n);
       const k = formantsToPARCOR(ev.f[0], ev.f[1], ev.f[2], fs);
-      decodeEra1971LPC({ parcorK: k, gainG: 0.25, f0: ev.f0 || 125, voiced: ev.v, locked }, st, buf);
+      decodeEra1971LPC({ parcorK: k, gainG: 0.25, f0: ev.f0 || 125, voiced: ev.v }, st, buf);
       chunks.push(buf);
     }
     return { audio: concatFloat32(chunks), sampleRate: fs };
@@ -137,7 +132,7 @@ function renderEventsForEra(eraId, events, textStr = '') {
   }
 
   if (eraId === '1990') {
-    return decodeEra1990PSOLA(events, { pitchScale: 1.0, timeScale: 1.0, locked: true });
+    return decodeEra1990PSOLA(events, { pitchScale: 1.0, timeScale: 1.0 });
   }
 
   if (eraId === '1996') {
@@ -189,13 +184,12 @@ function selectEra(eraId) {
 
 async function renderEraPanel() {
   const era = ERAS.find(e => e.id === activeEraId);
-  const locked = true;
 
   document.getElementById('era-title').textContent = `${era.year} - ${era.name}`;
   document.getElementById('era-authors').textContent = era.authors;
   document.getElementById('decoder-badge').textContent = `${era.decoderName}()`;
   document.getElementById('era-spec').textContent =
-    `Hardware/DSP: ${era.lockedSpec}\nInput: ${era.inputLabel}\n3D Head: ${era.headTrisLabel}`;
+    `Hardware/DSP: ${era.spec}\nInput: ${era.inputLabel}\n3D Head: ${era.headTrisLabel}`;
 
   const host = document.getElementById('era-controls-host');
   host.innerHTML = '';
@@ -235,7 +229,7 @@ async function renderEraPanel() {
     const triggerVoderBurst = (stopK = 0) => {
       const st = create1939State(16000);
       const buf = new Float32Array(16000 * 0.45);
-      const tel = decodeEra1939Voder({ keys10: voderState.keys, wristBar: voderState.wristBar, footPedalHz: voderState.footHz, stopKey: stopK, locked }, st, buf);
+      const tel = decodeEra1939Voder({ keys10: voderState.keys, wristBar: voderState.wristBar, footPedalHz: voderState.footHz, stopKey: stopK }, st, buf);
       liveControlTelemetry = tel;
       lastRender = { audio: buf, sampleRate: 16000 };
       audio.playBuffer(buf, 16000, [{ dur: 0.45, ...tel, keys10: voderState.keys }]);
@@ -283,7 +277,7 @@ async function renderEraPanel() {
       drawPad();
       const st = create1953State(10000);
       const buf = new Float32Array(10000 * 0.35);
-      const tel = decodeEra1953Formant({ ...formant1953State, locked }, st, buf);
+      const tel = decodeEra1953Formant({ ...formant1953State }, st, buf);
       liveControlTelemetry = tel;
       lastRender = { audio: buf, sampleRate: 10000 };
       audio.playBuffer(buf, 10000, [{ dur: 0.35, ...tel }]);
@@ -346,7 +340,7 @@ async function renderEraPanel() {
             const fr = raw.subarray(i, i + frameLen);
             const { k, gain } = computePARCOR(fr, 10);
             const outF = new Float32Array(frameLen);
-            decodeEra1971LPC({ parcorK: k, gainG: gain * 1.4, f0: 120, voiced: gain > 0.015 ? 1 : 0, locked }, lpcSt, outF);
+            decodeEra1971LPC({ parcorK: k, gainG: gain * 1.4, f0: 120, voiced: gain > 0.015 ? 1 : 0 }, lpcSt, outF);
             outChunks.push(outF);
           }
           const synth = concatFloat32(outChunks);

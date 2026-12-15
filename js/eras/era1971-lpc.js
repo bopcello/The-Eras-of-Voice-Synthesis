@@ -85,7 +85,7 @@ export function formantsToPARCOR(f1, f2, f3, fs = 10000) {
  * Dedicated Era 4 Decoder: Itakura-Saito PARCOR All-Pole Lattice Filter
  * with Atal-Hanauer pitch-period impulse train / white noise excitation.
  */
-export function decodeEra1971LPC({ parcorK, gainG = 0.25, f0 = 125, voiced = 1, locked = true }, state, outBuf) {
+export function decodeEra1971LPC({ parcorK, gainG = 0.25, f0 = 125, voiced = 1 }, state, outBuf) {
   const fs = state.fs;
   const p = Math.min(parcorK.length, state.order);
   const N = outBuf.length;
@@ -107,7 +107,7 @@ export function decodeEra1971LPC({ parcorK, gainG = 0.25, f0 = 125, voiced = 1, 
     // Itakura-Saito backward-prediction lattice
     let f = gainG * exc;
     for (let m = p; m >= 1; m--) {
-      const km = locked ? Math.round(parcorK[m - 1] * 16) / 16 : parcorK[m - 1]; // 5-bit LPC-10 quantization when locked
+      const km = Math.round(parcorK[m - 1] * 16) / 16; // 5-bit LPC-10 quantization
       f = f - km * state.b[m - 1];
       state.b[m] = state.b[m - 1] + km * f;
     }

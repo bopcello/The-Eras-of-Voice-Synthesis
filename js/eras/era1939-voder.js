@@ -58,7 +58,7 @@ export function phonemeToVoderKeys(ev) {
  * Dedicated Era 1 Decoder: 10-band 4th-order Butterworth parallel filter bank
  * driven by relaxation-oscillator buzz + gas-discharge hiss.
  */
-export function decodeEra1939Voder({ keys10, wristBar = 1.0, footPedalHz = 125, stopKey = 0, locked = true }, state, outBuf) {
+export function decodeEra1939Voder({ keys10, wristBar = 1.0, footPedalHz = 125, stopKey = 0 }, state, outBuf) {
   const fs = state.fs;
   const N = outBuf.length;
   if (stopKey > 0) state.stopBurst = Math.floor(0.025 * fs);
@@ -92,7 +92,7 @@ export function decodeEra1939Voder({ keys10, wristBar = 1.0, footPedalHz = 125, 
       const sign = (k % 2 === 0) ? 1 : -1;
       sum += sign * keys10[k] * y2;
     }
-    outBuf[n] = Math.max(-0.98, Math.min(0.98, sum * (locked ? 0.55 : 0.7)));
+    outBuf[n] = Math.max(-0.98, Math.min(0.98, sum * 0.55));
   }
 
   // Return telemetry for 3D head

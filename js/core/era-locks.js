@@ -1,4 +1,4 @@
-// Independent Per-Era Historical Lock Registry & Metadata
+// Era Metadata Registry
 
 export const ERAS = [
   {
@@ -11,7 +11,7 @@ export const ERAS = [
     inputLabel: '10-Key Fingerboard, Wrist-Bar & Foot Pedal',
     decoderName: 'decodeEra1939Voder',
     headTrisLabel: '14–16 Triangles (Geometric Prism)',
-    lockedSpec: '10 Butterworth bands (250–5600 Hz), Buzz/Hiss wrist-bar, 25 Hz LPF, no text input.'
+    spec: '10 Butterworth bands (250-5600 Hz), Buzz/Hiss wrist-bar, 25 Hz LPF, no text input.'
   },
   {
     id: '1953',
@@ -23,7 +23,7 @@ export const ERAS = [
     inputLabel: 'Painted Glass-Slide Scanner / F1-F2 Stylus Pad',
     decoderName: 'decodeEra1953Formant',
     headTrisLabel: '56 Triangles (Faceted Cranium & Jaw)',
-    lockedSpec: '3 formants (F1–F3), fixed B1/B2/B3 (60/90/130 Hz), 10 kHz, glass-slide / stylus.'
+    spec: '3 formants (F1-F3), fixed B1/B2/B3 (60/90/130 Hz), 10 kHz, glass-slide / stylus.'
   },
   {
     id: '1962',
@@ -35,7 +35,7 @@ export const ERAS = [
     inputLabel: 'IBM 80-Column Punch-Card Deck Sequencer',
     decoderName: 'decodeEra1962KellyLochbaum',
     headTrisLabel: '192 Triangles (Sagittal Tube Mesh)',
-    lockedSpec: '21 oral + 6+1 nasal @ J11, 20 kHz staggered γ=0.995, 10 kHz 12-bit DAC + 4.2 kHz LPF.'
+    spec: '21 oral + 6+1 nasal @ J11, 20 kHz staggered gamma=0.995, 10 kHz 12-bit DAC + 4.2 kHz LPF.'
   },
   {
     id: '1971',
@@ -47,7 +47,7 @@ export const ERAS = [
     inputLabel: 'PARCOR Frame Tape & Live Mic LPC Analyzer',
     decoderName: 'decodeEra1971LPC',
     headTrisLabel: '512 Triangles (Low-Poly Bust)',
-    lockedSpec: '10-pole PARCOR lattice, 10 kHz, 15 ms frames, 2400 bps LPC-10 quantization.'
+    spec: '10-pole PARCOR lattice, 10 kHz, 15 ms frames, 2400 bps LPC-10 quantization.'
   },
   {
     id: '1980',
@@ -59,7 +59,7 @@ export const ERAS = [
     inputLabel: 'MITalk Phonetic / KLP Rule Input',
     decoderName: 'decodeEra1980Klatt',
     headTrisLabel: '1,240 Triangles (Articulated Facial Planes)',
-    lockedSpec: '10 kHz, 5 ms ui frames, 5 cascade + 6 parallel resonators, RGP/RGZ glottal, RNP/RNZ nasal.'
+    spec: '10 kHz, 5 ms ui frames, 5 cascade + 6 parallel resonators, RGP/RGZ glottal, RNP/RNZ nasal.'
   },
   {
     id: '1990',
@@ -71,7 +71,7 @@ export const ERAS = [
     inputLabel: 'Diphone Text & Pitch/Duration Contour',
     decoderName: 'decodeEra1990PSOLA',
     headTrisLabel: '2,880 Triangles (Smooth Bust & Vocal Folds)',
-    lockedSpec: '16 kHz, pitch-synchronous 2*T0 Hanning windows, β∈[0.6,1.6], α∈[0.5,2.0].'
+    spec: '16 kHz, pitch-synchronous 2*T0 Hanning windows, beta in [0.6,1.6], alpha in [0.5,2.0].'
   },
   {
     id: '1996',
@@ -83,7 +83,7 @@ export const ERAS = [
     inputLabel: 'Text -> Viterbi Unit Selection Search',
     decoderName: 'decodeEra1996UnitSelection',
     headTrisLabel: '5,760 Triangles (High-Res Oral/Nasal Cavity)',
-    lockedSpec: '16 kHz, Target + Join cost, pruned Viterbi (beam=20), 0-cost contiguous joins.'
+    spec: '16 kHz, Target + Join cost, pruned Viterbi (beam=20), 0-cost contiguous joins.'
   },
   {
     id: '2000',
@@ -95,7 +95,7 @@ export const ERAS = [
     inputLabel: 'Text -> Context-Dependent HMM + MLPG',
     decoderName: 'decodeEra2000MLPG',
     headTrisLabel: '11,200 Triangles (Subdivided Anatomical Head)',
-    lockedSpec: '16 kHz, 5 ms frames, Case 1 Banded Cholesky MLPG (Δ+Δ²), MSD-HMM F0, 25-MCEP MLSA.'
+    spec: '16 kHz, 5 ms frames, Case 1 Banded Cholesky MLPG (d+d2), MSD-HMM F0, 25-MCEP MLSA.'
   },
   {
     id: '2016',
@@ -107,7 +107,7 @@ export const ERAS = [
     inputLabel: 'Linguistic Conditioning -> 256-way μ-law',
     decoderName: 'decodeEra2016WaveNet',
     headTrisLabel: '22,400 Triangles (Clinical High-Density Head)',
-    lockedSpec: '16 kHz, 8-bit μ=255 companding, causal dilated d=2^l stack, gated tanh*sigmoid.'
+    spec: '16 kHz, 8-bit mu=255 companding, causal dilated d=2^l stack, gated tanh*sigmoid.'
   },
   {
     id: '2017',
@@ -119,7 +119,7 @@ export const ERAS = [
     inputLabel: 'Raw Character Text -> 80-Mel -> Griffin-Lim',
     decoderName: 'decodeEra2017Tacotron',
     headTrisLabel: '42,000+ Triangles (Ultra-Detailed Sculpted Head)',
-    lockedSpec: '24 kHz, 12.5 ms hop, r=5 reduction, CBHG + Bahdanau attention, 60-iter Griffin-Lim.'
+    spec: '24 kHz, 12.5 ms hop, r=5 reduction, CBHG + Bahdanau attention, 60-iter Griffin-Lim.'
   },
   {
     id: 'mobile',
@@ -131,19 +131,7 @@ export const ERAS = [
     inputLabel: 'Natural Text-to-Speech (Desktop Studio & Android Ready)',
     decoderName: 'decodeMobileFrontier',
     headTrisLabel: '42,000+ Triangles (Full Articulatory Rig)',
-    lockedSpec: 'Auto-tiered: Kokoro-82M FP32/Q8 on Laptop/Desktop, Q4F16/Piper VITS on Mobile Android.'
+    spec: 'Auto-tiered: Kokoro-82M FP32/Q8 on Laptop/Desktop, Q4F16/Piper VITS on Mobile Android.'
   }
 ];
-
-// Independent lock state per era (true = Historical Mode Locked, false = Custom Lab Mode)
-export const eraLocks = Object.fromEntries(ERAS.map(e => [e.id, true]));
-
-export function isEraLocked(eraId) {
-  return Boolean(eraLocks[eraId]);
-}
-
-export function toggleEraLock(eraId) {
-  eraLocks[eraId] = !eraLocks[eraId];
-  return eraLocks[eraId];
-}
 
