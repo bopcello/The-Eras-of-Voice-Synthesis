@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ten Eras of Speech Synthesis (1939–2025+)</title>
+  <link rel="stylesheet" href="css/studio.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Ten Eras of Speech Synthesis (1939–2025+)</h1>
+      <p>From Dudley's Voder &amp; Kelly-Lochbaum 1961 IBM 704 to Mobile Frontier Neural TTS</p>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="btn-daisy">▶ Play "Daisy Bell" Benchmark</button>
+      <button class="btn" id="btn-stop">■ Stop</button>
+      <button class="btn" id="btn-export-native">Export Native WAV</button>
+      <button class="btn" id="btn-export-studio">Export 44.1k WAV</button>
+      <button class="btn" id="btn-export-opus">Export Opus</button>
+    </div>
+  </header>
+
+  <nav class="timeline" id="timeline"></nav>
+
+  <main class="main-grid">
+    <!-- Left Column: Era Controls & Per-Era Historical Lock -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 id="era-title">Era</h2>
+          <div style="font-size:0.74rem;color:var(--muted)" id="era-authors"></div>
+        </div>
+        <span class="badge" id="decoder-badge">decodeEra()</span>
+      </div>
+
+      <div class="row">
+        <button class="btn locked" id="era-lock-btn" style="flex:1">🔒 Historical Mode (Locked)</button>
+      </div>
+
+      <div class="spec-box" id="era-spec"></div>
+      <div id="era-controls-host"></div>
+    </section>
+
+    <!-- Center Column: Oscilloscope, FFT Spectrum & Era Telemetry -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Acoustic &amp; Spectral Telemetry</h2>
+        <span class="badge">Live Web Audio</span>
+      </div>
+      <label class="ctrl">Time-Domain Waveform (Oscilloscope)
+        <canvas class="vis" id="vis-osc" width="540" height="140"></canvas>
+      </label>
+      <label class="ctrl">Real-Time FFT Spectrum
+        <canvas class="vis" id="vis-fft" width="540" height="140"></canvas>
+      </label>
+      <label class="ctrl">Era-Specific Articulatory / Formant Telemetry
+        <canvas class="vis" id="vis-era" width="540" height="140"></canvas>
+      </label>
+    </section>
+
+    <!-- Right Column: Progressive 3D Anatomical Head -->
+    <section class="card head-card">
+      <div class="card-header">
+        <h2>Progressive 3D Anatomical Head</h2>
+        <span class="badge" id="head-tri-badge">0 tris</span>
+      </div>
+      <canvas id="head-canvas" width="420" height="340"></canvas>
+      <div class="row">
+        <button class="btn primary" id="head-xray-btn" style="flex:1">Mode: Opaque Solid</button>
+        <button class="btn" id="head-roll-left">↺ Roll Z-</button>
+        <button class="btn" id="head-roll-right">↻ Roll Z+</button>
+        <button class="btn" id="head-reset-btn">Reset Axes</button>
+      </div>
+      <div class="spec-box">Drag to rotate Yaw/Pitch · Shift+Drag or Roll buttons for Z-axis · Lips &amp; throat animate live with synthesis.</div>
+    </section>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
+
