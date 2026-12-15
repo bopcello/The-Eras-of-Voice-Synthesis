@@ -1,24 +1,31 @@
-// Web Audio Playback, Unified Loudness Normalization, Real-Time Analyser & Telemetry
+// Web Audio Playback, Active-RMS Loudness Normalization, Real-Time Analyser & Telemetry
 
-export function normalizeLoudness(samples, targetRMS = 0.18, maxPeak = 0.85) {
+export function normalizeLoudness(samples, targetRMS = 0.22) {
   if (!samples || !samples.length) return samples;
-  let sumSq = 0;
   let peak = 0;
   for (let i = 0; i < samples.length; i++) {
-    const v = samples[i];
-    sumSq += v * v;
-    const av = Math.abs(v);
+    const av = Math.abs(samples[i]);
     if (av > peak) peak = av;
   }
-  const rms = Math.sqrt(sumSq / samples.length);
-  if (rms < 1e-6 || peak < 1e-6) return samples;
+  if (peak < 1e-6) return samples;
 
-  let gain = targetRMS / rms;
-  if (peak * gain > maxPeak) gain = maxPeak / peak;
-
-  const out = new Float32Array(samples.length);
-  for (let i = 0; i < samples.length; i++) {
-    out[i] = samples[i] * gain;
+  const out = Float32Array.from(samples);
+  const norm = Math.tanh(0.85);
+  for (let pass = 0; pass < 2; pass++) {
+    let p = 0;
+    for (let i = 0; i < out.length; i++) p = Math.max(p, Math.abs(out[i]));
+    if (p < 1e-6) return out;
+    const thresh = p * 0.02;
+    let sumSq = 0, activeCount = 0;
+    for (let i = 0; i < out.length; i++) {
+      if (Math.abs(out[i]) > thresh) { sumSq += out[i] * out[i]; activeCount++; }
+    }
+    const rms = activeCount > 0 ? Math.sqrt(sumSq / activeCount) : p * 0.5;
+    if (rms < 1e-6) return out;
+    const gain = targetRMS / rms;
+    for (let i = 0; i < out.length; i++) {
+      out[i] = Math.tanh((out[i] * gain) * 0.85) / norm;
+    }
   }
   return out;
 }
@@ -57,7 +64,7 @@ export class AudioEngine {
     const ctx = this.ensureContext();
     this.stop();
 
-    const normalized = normalizeLoudness(samples, 0.18, 0.85);
+    const normalized = normalizeLoudness(samples, 0.22);
     const buf = ctx.createBuffer(1, normalized.length, sampleRate);
     buf.getChannelData(0).set(normalized);
 

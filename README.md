@@ -141,6 +141,16 @@ The-Eras-of-Voice-Synthesis/
 
 ---
 
+## Open-Source Reference Implementations Researched
+
+* **1962 Kelly-Lochbaum:** [`IMAGINARY/pink-trombone`](https://github.com/IMAGINARY/pink-trombone) & [`zakaton/pink-trombone`](https://github.com/zakaton/pink-trombone)
+* **1971 LPC / Vocoder:** [`Web-based-vocoder`](https://github.com/Web-based-vocoder/web-based-vocoder.github.io) & [`davidedc/JS-LPC-speech-synthesizer`](https://github.com/davidedc/JS-LPC-speech-synthesizer)
+* **1980 Klatt (`KLSYN80`):** [`chdh/klatt-syn`](https://github.com/chdh/klatt-syn)
+* **1990 PSOLA / DSP:** [`@audio/shift`](https://github.com/audiojs/shift)
+* **2025+ Frontier Neural:** [`kokoro-js`](https://github.com/hexgrad/kokoro) (`onnx-community/Kokoro-82M-ONNX`) & Piper VITS (`onnxruntime-web`)
+
+---
+
 ## Contributing
 
 Contributions, historical DSP refinements, and new corpus samples are welcome!

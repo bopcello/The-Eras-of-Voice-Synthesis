@@ -3,11 +3,15 @@
 
 function synthDiphonePeriod(f, b, v, n, fs, T0) {
   const buf = new Float32Array(Math.ceil(T0 * 2.5));
-  // Generate 2.5 pitch periods of natural formant impulse response for the diphone bank
   const r = f.map((freq, idx) => ({ y1: 0, y2: 0, F: freq, B: b[idx] }));
+  const Tp = 0.40, Tn = 0.16;
   for (let i = 0; i < buf.length; i++) {
-    const imp = (i === 0 || i === Math.round(T0) || i === Math.round(2 * T0)) ? v : 0;
-    let x = imp + (Math.random() * 2 - 1) * n * 0.25;
+    const phi = (i % T0) / T0;
+    let glot = 0;
+    if (phi < Tp) glot = 0.5 * (1 - Math.cos((Math.PI * phi) / Tp));
+    else if (phi < Tp + Tn) glot = Math.cos((Math.PI * (phi - Tp)) / (2 * Tn));
+
+    let x = v * glot + (Math.random() * 2 - 1) * n * 0.25;
     for (let k = 0; k < 3; k++) {
       const T = 1 / fs;
       const a2 = Math.exp(-2 * Math.PI * r[k].B * T);
@@ -68,4 +72,3 @@ export function decodeEra1990PSOLA(events, { pitchScale = 1.0, timeScale = 1.0 }
   }
   return { audio: out, sampleRate: fs };
 }
-

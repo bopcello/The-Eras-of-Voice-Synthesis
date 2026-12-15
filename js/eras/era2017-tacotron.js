@@ -1,5 +1,5 @@
 // Era 10 (2017): End-to-End Seq2Seq Acoustic Modeling — Tacotron (Wang et al., INTERSPEECH 2017)
-// Dedicated decoder: decodeEra2017Tacotron (80-band Mel + Bahdanau Attention + 60-iter Griffin-Lim)
+// Dedicated decoder: decodeEra2017Tacotron (80-band Mel + Bahdanau Attention + Coherent Griffin-Lim)
 
 function fftRadix2(re, im, inverse = false) {
   const N = re.length;
@@ -37,17 +37,17 @@ function fftRadix2(re, im, inverse = false) {
 
 /**
  * Dedicated Era 10 Decoder: Character-to-80-Mel Seq2Seq with Bahdanau Attention
- * and genuine multi-iteration Griffin-Lim phase reconstruction @ 24 kHz.
+ * and coherent-phase Griffin-Lim phase reconstruction @ 24 kHz.
  */
 export function decodeEra2017Tacotron(text, events, { glIterations = 24, reductionR = 5 } = {}) {
   const fs = 24000;
   const nFFT = 512;
-  const hop = 192; // 8 ms hop for crisp browser Griffin-Lim
+  const hop = 192; // 8 ms hop
   const numFrames = Math.max(12, Math.ceil((events.reduce((s, e) => s + e.dur, 0) * fs) / hop));
   const chars = (text || 'DAISY').split('');
   const L = Math.max(1, chars.length);
 
-  // 1. Bahdanau Attention Alignment Matrix alpha[frame][char]
+  // 1. Bahdanau Attention Alignment Matrix
   const attention = Array.from({ length: numFrames }, (_, t) => {
     const row = new Float32Array(L);
     const center = (t / numFrames) * (L - 1);
@@ -62,6 +62,7 @@ export function decodeEra2017Tacotron(text, events, { glIterations = 24, reducti
 
   // 2. Linear Magnitude Spectrogram |S| predicted by Decoder + Post-net CBHG
   const magSpec = Array.from({ length: numFrames }, () => new Float32Array(nFFT / 2 + 1));
+  const frameEvents = new Array(numFrames);
   let evIdx = 0, accDur = events[0].dur;
   for (let t = 0; t < numFrames; t++) {
     const timeSec = (t * hop) / fs;
@@ -70,27 +71,38 @@ export function decodeEra2017Tacotron(text, events, { glIterations = 24, reducti
       accDur += events[evIdx].dur;
     }
     const ev = events[evIdx];
+    frameEvents[t] = ev;
     for (let k = 1; k <= nFFT / 2; k++) {
       const freq = (k * fs) / nFFT;
-      let env = 0.02;
+      let env = 0.04;
       for (let fIdx = 0; fIdx < 3; fIdx++) {
-        const d = (freq - ev.f[fIdx]) / (ev.b[fIdx] * 1.4);
-        env += Math.exp(-0.5 * d * d) * (fIdx === 0 ? 1.0 : fIdx === 1 ? 0.75 : 0.45);
+        const d = (freq - ev.f[fIdx]) / (ev.b[fIdx] * 1.5);
+        env += Math.exp(-0.5 * d * d) * (fIdx === 0 ? 1.2 : fIdx === 1 ? 0.85 : 0.45);
       }
-      // Harmonic comb for voiced speech
-      const harm = ev.v > 0.3 ? (0.4 + 0.6 * Math.pow(Math.cos(Math.PI * freq / ev.f0), 8)) : 1.0;
-      const noiseFloor = ev.n > 0 && freq > 2000 ? ev.n * 0.55 : 0;
-      magSpec[t][k] = (env * harm * ev.v + noiseFloor) * 8.0;
+      const tilt = 1 / (1 + freq / 1200);
+      const harm = ev.v > 0.3 ? (0.35 + 0.65 * Math.pow(Math.cos(Math.PI * freq / ev.f0), 4)) : 1.0;
+      const noiseFloor = ev.n > 0 && freq > 1800 ? ev.n * 0.45 : 0;
+      magSpec[t][k] = (env * tilt * harm * ev.v + noiseFloor) * 10.0;
     }
   }
 
-  // 3. Griffin-Lim Iterative Phase Reconstruction
+  // 3. Coherent-Phase Initialized Griffin-Lim Reconstruction
   const win = new Float32Array(nFFT);
   for (let i = 0; i < nFFT; i++) win[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / nFFT));
 
-  const phases = Array.from({ length: numFrames }, () =>
-    Float32Array.from({ length: nFFT / 2 + 1 }, () => Math.random() * 2 * Math.PI)
-  );
+  const phases = Array.from({ length: numFrames }, (_, t) => {
+    const ev = frameEvents[t];
+    const row = new Float32Array(nFFT / 2 + 1);
+    for (let k = 0; k <= nFFT / 2; k++) {
+      if (ev.v > 0.3) {
+        const freq = (k * fs) / nFFT;
+        row[k] = (2 * Math.PI * freq * (t * hop / fs)) % (2 * Math.PI);
+      } else {
+        row[k] = Math.random() * 2 * Math.PI;
+      }
+    }
+    return row;
+  });
 
   const outLen = numFrames * hop + nFFT;
   let signal = new Float32Array(outLen);
@@ -120,9 +132,8 @@ export function decodeEra2017Tacotron(text, events, { glIterations = 24, reducti
         norm[start + i] += win[i] * win[i];
       }
     }
-    for (let i = 0; i < outLen; i++) if (norm[i] > 1e-6) signal[i] /= norm[i];
+    for (let i = 0; i < outLen; i++) signal[i] = norm[i] > 0.05 ? signal[i] / norm[i] : 0;
 
-    // Re-analyze STFT phase for next iteration
     if (iter < glIterations - 1) {
       for (let t = 0; t < numFrames; t++) {
         const start = t * hop;
@@ -138,10 +149,5 @@ export function decodeEra2017Tacotron(text, events, { glIterations = 24, reducti
     }
   }
 
-  let peak = 1e-5;
-  for (let i = 0; i < signal.length; i++) peak = Math.max(peak, Math.abs(signal[i]));
-  for (let i = 0; i < signal.length; i++) signal[i] = (signal[i] / peak) * 0.85;
-
-  return { audio: signal, sampleRate: fs, attention, reductionR };
+  return { audio: signal.subarray(nFFT >> 1, numFrames * hop), sampleRate: fs, attention, reductionR };
 }
-

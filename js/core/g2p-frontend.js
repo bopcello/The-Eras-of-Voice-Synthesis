@@ -101,3 +101,34 @@ function wordFallbackPhonemes(word) {
   return out.length ? out : ['AH'];
 }
 
+/**
+ * Splits phoneme events into smooth 15 ms coarticulated sub-frames so formants,
+ * vocal tract areas, and pitch glide naturally between adjacent phonemes.
+ */
+export function smoothCoarticulation(events, stepSec = 0.015) {
+  const out = [];
+  for (let i = 0; i < events.length; i++) {
+    const cur = events[i];
+    const prev = i > 0 ? events[i - 1] : cur;
+    const steps = Math.max(1, Math.round(cur.dur / stepSec));
+    const dt = cur.dur / steps;
+    for (let s = 0; s < steps; s++) {
+      // Smooth first 35% of phoneme from previous target
+      const alpha = Math.min(1, (s + 1) / Math.max(1, steps * 0.35));
+      const lerp = (a, b) => a + (b - a) * alpha;
+      out.push({
+        ph: cur.ph,
+        dur: dt,
+        f0: lerp(prev.f0 || 130, cur.f0 || 130),
+        f: [lerp(prev.f[0], cur.f[0]), lerp(prev.f[1], cur.f[1]), lerp(prev.f[2], cur.f[2])],
+        b: cur.b,
+        v: lerp(prev.v, cur.v),
+        n: lerp(prev.n, cur.n),
+        nas: lerp(prev.nas || 0, cur.nas || 0),
+        area: cur.area.map((a, k) => lerp(prev.area[k], a))
+      });
+    }
+  }
+  return out;
+}
+

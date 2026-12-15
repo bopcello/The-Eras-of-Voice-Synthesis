@@ -1,4 +1,5 @@
 // Era 5 (1980): Dennis H. Klatt Cascade/Parallel Formant Synthesizer (KLSYN80, JASA 1980)
+// Modeled after chdh/klatt-syn reference architecture
 // Dedicated decoder: decodeEra1980Klatt
 
 export function create1980State(fs = 10000) {
@@ -8,7 +9,7 @@ export function create1980State(fs = 10000) {
     phase: 0,
     prevRad: 0,
     prevVoice: 0,
-    rgp: mk(), rgz: mk(), rgs: mk(),
+    rgp: mk(), rgz: mk(),
     rnz: mk(), rnp: mk(),
     rc: [mk(), mk(), mk(), mk(), mk()],
     rp: [mk(), mk(), mk(), mk(), mk(), mk()]
@@ -41,7 +42,7 @@ function dbToLin(db) {
 
 /**
  * Dedicated Era 5 Decoder: KLSYN80 Hybrid Cascade/Parallel Formant Synthesizer
- * with RGP/RGZ/RGS glottal shaping and RNP/RNZ nasal pole-zero pair.
+ * with RGP/RGZ glottal shaping and RNP/RNZ nasal pole-zero pair.
  */
 export function decodeEra1980Klatt(
   { f0 = 125, f1 = 520, f2 = 1190, f3 = 2390, b1 = 60, b2 = 90, b3 = 130, av = 60, ah = 0, af = 0, fnz = 270, fnp = 270, sw = 0 },
@@ -54,21 +55,26 @@ export function decodeEra1980Klatt(
 
   for (let n = 0; n < N; n++) {
     state.phase += f0 / fs;
-    let imp = 0;
-    if (state.phase >= 1) { state.phase -= 1; imp = 1.0; }
+    if (state.phase >= 1) state.phase -= 1;
 
-    // Glottal source: RGP (0 Hz, 100 Hz) + RGZ (1500 Hz, 6000 Hz)
-    const gp = klattRes(state.rgp, imp, 0, 100, fs);
-    const glot = klattAntiRes(state.rgz, gp, 1500, 6000, fs) * gV;
-    const asp = (Math.random() * 2 - 1) * gH * 0.4;
-    const fric = (Math.random() * 2 - 1) * gF * 0.5;
+    // Natural Rosenberg-like glottal pulse shaped through RGP (0 Hz, 100 Hz)
+    const Tp = 0.42, Tn = 0.16;
+    let rawGlot = 0;
+    if (state.phase < Tp) rawGlot = 0.5 * (1 - Math.cos((Math.PI * state.phase) / Tp));
+    else if (state.phase < Tp + Tn) rawGlot = Math.cos((Math.PI * (state.phase - Tp)) / (2 * Tn));
+
+    const glot = klattRes(state.rgp, rawGlot, 0, 120, fs) * gV;
+    const asp = (Math.random() * 2 - 1) * gH * 0.35;
+    const fric = (Math.random() * 2 - 1) * gF * 0.45;
 
     // Cascade branch (sonorants)
     let cas = 0;
     if (sw === 0) {
       let x = glot + asp;
-      x = klattAntiRes(state.rnz, x, fnz, 100, fs);
-      x = klattRes(state.rnp, x, fnp, 100, fs);
+      if (Math.abs(fnz - fnp) > 10) {
+        x = klattAntiRes(state.rnz, x, fnz, 100, fs);
+        x = klattRes(state.rnp, x, fnp, 100, fs);
+      }
       x = klattRes(state.rc[0], x, f1, b1, fs);
       x = klattRes(state.rc[1], x, f2, b2, fs);
       x = klattRes(state.rc[2], x, f3, b3, fs);
@@ -80,7 +86,7 @@ export function decodeEra1980Klatt(
     // Parallel branch (fricatives / bursts)
     const dGlot = glot - state.prevVoice;
     state.prevVoice = glot;
-    const pIn = fric + dGlot * 0.2;
+    const pIn = fric + dGlot * 0.15;
     const par =
       klattRes(state.rp[1], pIn, f2, b2, fs) * 0.3 -
       klattRes(state.rp[2], pIn, f3, b3, fs) * 0.5 +
@@ -88,7 +94,7 @@ export function decodeEra1980Klatt(
       pIn * 0.15;
 
     const sum = cas + par;
-    const rad = (sum - state.prevRad) * 140.0;
+    const rad = (sum - state.prevRad) * 2.4;
     state.prevRad = sum;
     outBuf[n] = Math.max(-0.98, Math.min(0.98, rad));
   }

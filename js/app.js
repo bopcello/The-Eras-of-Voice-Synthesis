@@ -1,5 +1,5 @@
 import { ERAS } from './core/era-locks.js';
-import { daisyBellEvents, textToPhonemeFrames, PHONEME_DATA } from './core/g2p-frontend.js';
+import { daisyBellEvents, textToPhonemeFrames, smoothCoarticulation, PHONEME_DATA } from './core/g2p-frontend.js';
 import { AudioEngine } from './core/audio-engine.js';
 import { encodeWAV16, resampleLinear, downloadBlob, exportOpusBlob } from './core/export-engine.js';
 import { Head3DEngine } from './ui/head-3d-engine.js';
@@ -45,9 +45,10 @@ function buildTelemetryTrack(events) {
   }));
 }
 
-function renderEventsForEra(eraId, events, textStr = '') {
+function renderEventsForEra(eraId, rawEvents, textStr = '') {
   const era = ERAS.find(e => e.id === eraId);
   const fs = era.sampleRate;
+  const events = smoothCoarticulation(rawEvents, 0.015);
 
   if (eraId === '1939') {
     const st = create1939State(fs);
