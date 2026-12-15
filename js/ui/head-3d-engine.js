@@ -374,7 +374,7 @@ export class Head3DEngine {
   }
 
   rotateZ(deltaRad) {
-    const qz = quatFromAxisAngle(0, 0, 1, deltaRad);
+    const qz = quatFromAxisAngle(0, 0, 1, -deltaRad);
     this.quat = quatMul(qz, this.quat);
   }
 
@@ -388,8 +388,8 @@ export class Head3DEngine {
       if (shift) {
         this.rotateZ(dx);
       } else {
-        const qy = quatFromAxisAngle(0, 1, 0, dx);
-        const qx = quatFromAxisAngle(1, 0, 0, dy);
+        const qy = quatFromAxisAngle(0, 1, 0, -dx);
+        const qx = quatFromAxisAngle(1, 0, 0, -dy);
         this.quat = quatMul(qx, quatMul(qy, this.quat));
       }
     };
