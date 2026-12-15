@@ -232,6 +232,7 @@ export class Head3DEngine {
   _initGL() {
     const gl = this.gl;
     const vs = `#version 300 es
+    precision highp float;
     in vec3 aPos;
     in vec3 aNorm;
     in float aPart;
@@ -239,22 +240,18 @@ export class Head3DEngine {
     uniform float uJaw;
     uniform float uRound;
     uniform float uThroat;
-    uniform float uIsTract;
     out vec3 vNorm;
     out vec3 vPos;
     out float vPart;
     void main() {
       vec3 p = aPos;
       if (aPart > 0.5 && aPart < 1.5) {
-        // Lower jaw & lower lip opening
         p.y -= uJaw * 0.16;
         p.z += uRound * 0.06;
       } else if (aPart > 2.5) {
-        // Upper lip protrusion
         p.y += uJaw * 0.03;
         p.z += uRound * 0.06;
       } else if (aPart > 1.5 && aPart < 2.5) {
-        // Throat & larynx pulse + pitch elevation
         p.z += uThroat * 0.045;
         p.x *= (1.0 + uThroat * 0.12);
       }
@@ -266,7 +263,7 @@ export class Head3DEngine {
     }`;
 
     const fs = `#version 300 es
-    precision mediump float;
+    precision highp float;
     in vec3 vNorm;
     in vec3 vPos;
     in float vPart;
@@ -277,7 +274,7 @@ export class Head3DEngine {
     void main() {
       vec3 N = normalize(vNorm);
       vec3 L = normalize(vec3(0.45, 0.7, 0.8));
-      float diff = max(dot(N, L), 0.15);
+      float diff = max(dot(N, L), 0.18);
       vec3 base = vec3(0.32, 0.65, 0.92);
       if (uIsTract > 0.5) {
         base = mix(vec3(0.96, 0.45, 0.25), vec3(1.0, 0.85, 0.25), uThroat);
@@ -294,14 +291,30 @@ export class Head3DEngine {
       const s = gl.createShader(type);
       gl.shaderSource(s, src);
       gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+        console.warn('WebGL2 shader error:', gl.getShaderInfoLog(s));
+        return null;
+      }
       return s;
     };
+    const vShader = compile(gl.VERTEX_SHADER, vs);
+    const fShader = compile(gl.FRAGMENT_SHADER, fs);
+    if (!vShader || !fShader) { this.gl = null; return; }
+
     const prog = gl.createProgram();
-    gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
-    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+    gl.attachShader(prog, vShader);
+    gl.attachShader(prog, fShader);
     gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      console.warn('WebGL2 link error:', gl.getProgramInfoLog(prog));
+      this.gl = null;
+      return;
+    }
     this.prog = prog;
+    this.vao = gl.createVertexArray();
+    gl.bindVertexArray(this.vao);
     gl.useProgram(prog);
+    gl.disable(gl.CULL_FACE);
 
     this.loc = {
       aPos: gl.getAttribLocation(prog, 'aPos'),
@@ -336,10 +349,13 @@ export class Head3DEngine {
   }
 
   setEra(eraId) {
-    if (!this.gl) return;
     if (!this.meshes.has(eraId)) {
       const m = buildProgressiveHeadMesh(eraId);
-      this.meshes.set(eraId, this._uploadMesh(m));
+      if (this.gl) {
+        this.meshes.set(eraId, this._uploadMesh(m));
+      } else {
+        this.meshes.set(eraId, m);
+      }
     }
     this.activeMesh = this.meshes.get(eraId);
     this.onTriCount(Math.round(this.activeMesh.triCount));
@@ -409,11 +425,24 @@ export class Head3DEngine {
   }
 
   render(nowSec) {
+    if (!this.activeMesh) return;
+    if (!this.gl) {
+      this._render2DFallback(nowSec);
+      return;
+    }
     const gl = this.gl;
-    if (!gl || !this.activeMesh) return;
+    if (this.canvas.clientWidth > 0 && this.canvas.clientHeight > 0) {
+      const w = Math.round(this.canvas.clientWidth);
+      const h = Math.round(this.canvas.clientHeight);
+      if (this.canvas.width !== w || this.canvas.height !== h) {
+        this.canvas.width = w;
+        this.canvas.height = h;
+      }
+    }
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.bindVertexArray(this.vao);
     gl.useProgram(this.prog);
 
     const jaw = Math.max(0, Math.min(1, (this.telemetry.f1 - 240) / 520)) * (0.25 + 0.75 * this.telemetry.voicing);
@@ -437,6 +466,73 @@ export class Head3DEngine {
       gl.disable(gl.BLEND);
       gl.enable(gl.DEPTH_TEST);
       this._drawBufs(this.activeMesh, false, 1.0);
+    }
+  }
+
+  _render2DFallback(nowSec) {
+    if (!this.ctx2d) {
+      const clone = this.canvas.cloneNode(true);
+      this.canvas.parentNode.replaceChild(clone, this.canvas);
+      this.canvas = clone;
+      this._bindControls();
+      this.ctx2d = this.canvas.getContext('2d');
+    }
+    const ctx = this.ctx2d;
+    if (!ctx) return;
+    const w = this.canvas.width, h = this.canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const rot = quatToMat4(this.quat);
+    const jaw = Math.max(0, Math.min(1, (this.telemetry.f1 - 240) / 520)) * (0.25 + 0.75 * this.telemetry.voicing);
+    const round = Math.max(0, Math.min(1, 1 - (this.telemetry.f2 - 800) / 1500)) * this.telemetry.voicing;
+    const throat = this.telemetry.voicing * (0.65 + 0.35 * Math.sin(nowSec * 38));
+
+    const drawMesh2D = (mesh, isTract, alpha) => {
+      const pos = mesh.positions, parts = mesh.partIds;
+      const tris = [];
+      const stride = pos.length > 9000 ? 3 : 1; // keep 2D fallback smooth on 42k mesh
+      for (let i = 0; i < pos.length; i += 9 * stride) {
+        const pts = [];
+        let avgZ = 0;
+        for (let v = 0; v < 3; v++) {
+          let x = pos[i + v*3], y = pos[i + v*3 + 1], z = pos[i + v*3 + 2];
+          const pId = parts[i/3 + v];
+          if (pId > 0.5 && pId < 1.5) { y -= jaw * 0.16; z += round * 0.06; }
+          else if (pId > 2.5) { y += jaw * 0.03; z += round * 0.06; }
+          else if (pId > 1.5 && pId < 2.5) { z += throat * 0.045; x *= (1 + throat * 0.12); }
+          const rx = rot[0]*x + rot[4]*y + rot[8]*z;
+          const ry = rot[1]*x + rot[5]*y + rot[9]*z;
+          const rz = rot[2]*x + rot[6]*y + rot[10]*z;
+          avgZ += rz;
+          pts.push([w * 0.5 + rx * (h * 0.44), h * 0.5 - ry * (h * 0.44), rz]);
+        }
+        tris.push({ pts, z: avgZ / 3, pId: parts[i/3] });
+      }
+      tris.sort((a, b) => a.z - b.z);
+      for (const t of tris) {
+        ctx.beginPath();
+        ctx.moveTo(t.pts[0][0], t.pts[0][1]);
+        ctx.lineTo(t.pts[1][0], t.pts[1][1]);
+        ctx.lineTo(t.pts[2][0], t.pts[2][1]);
+        ctx.closePath();
+        if (isTract) {
+          ctx.fillStyle = `rgba(245, 130, 50, ${alpha})`;
+        } else {
+          const shade = Math.max(0.25, Math.min(1, 0.55 + t.z * 0.5));
+          const r = Math.round((t.pId > 1.5 && t.pId < 2.5 ? 200 * throat : 60) * shade);
+          const g = Math.round(145 * shade);
+          const b = Math.round(230 * shade);
+          ctx.fillStyle = `rgba(${r},${g},${b},${alpha})`;
+        }
+        ctx.fill();
+      }
+    };
+
+    if (this.transparent) {
+      drawMesh2D(this.tract, true, 0.85);
+      drawMesh2D(this.activeMesh, false, 0.25);
+    } else {
+      drawMesh2D(this.activeMesh, false, 1.0);
     }
   }
 }

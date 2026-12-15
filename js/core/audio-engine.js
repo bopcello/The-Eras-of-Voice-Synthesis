@@ -1,4 +1,27 @@
-// Web Audio Playback, Real-Time Analyser & Timeline Telemetry
+// Web Audio Playback, Unified Loudness Normalization, Real-Time Analyser & Telemetry
+
+export function normalizeLoudness(samples, targetRMS = 0.18, maxPeak = 0.85) {
+  if (!samples || !samples.length) return samples;
+  let sumSq = 0;
+  let peak = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const v = samples[i];
+    sumSq += v * v;
+    const av = Math.abs(v);
+    if (av > peak) peak = av;
+  }
+  const rms = Math.sqrt(sumSq / samples.length);
+  if (rms < 1e-6 || peak < 1e-6) return samples;
+
+  let gain = targetRMS / rms;
+  if (peak * gain > maxPeak) gain = maxPeak / peak;
+
+  const out = new Float32Array(samples.length);
+  for (let i = 0; i < samples.length; i++) {
+    out[i] = samples[i] * gain;
+  }
+  return out;
+}
 
 export class AudioEngine {
   constructor() {
@@ -34,8 +57,9 @@ export class AudioEngine {
     const ctx = this.ensureContext();
     this.stop();
 
-    const buf = ctx.createBuffer(1, samples.length, sampleRate);
-    buf.getChannelData(0).set(samples);
+    const normalized = normalizeLoudness(samples, 0.18, 0.85);
+    const buf = ctx.createBuffer(1, normalized.length, sampleRate);
+    buf.getChannelData(0).set(normalized);
 
     const src = ctx.createBufferSource();
     src.buffer = buf;
@@ -68,4 +92,3 @@ export class AudioEngine {
     this.analyser.getByteFrequencyData(freqOut);
   }
 }
-

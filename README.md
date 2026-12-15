@@ -1,6 +1,6 @@
 <div align="center">
 
-  <h1>🗣️ The Eras of Voice Synthesis (1939–2025+)</h1>
+  <h1>The Eras of Voice Synthesis (1939-2025+)</h1>
 
   <p>
     <strong>An interactive, zero-build-step Web Audio &amp; WebGL2 museum recreating 85+ years of speech synthesis—from Homer Dudley's 1939 Voder and the 1961 IBM 704 Kelly-Lochbaum waveguide to WaveNet, Tacotron, and on-device Kokoro-82M / Piper VITS neural voices.</strong>
@@ -29,7 +29,7 @@
 
 ---
 
-## 📑 Table of Contents
+## Table of Contents
 
 - [About The Project](#-about-the-project)
 - [Key Features](#-key-features)
@@ -41,31 +41,31 @@
 
 ---
 
-## 🎯 About The Project
+## About The Project
 
 Every era of speech synthesis solved the same problem—turning human intent into intelligible acoustic pressure—using radically different physics, mathematics, and hardware. **The Eras of Voice Synthesis** implements each seminal paper's exact DSP/ML algorithm in client-side JavaScript so you can **hear, inspect, and compare** them side-by-side on the exact same benchmark (*"Daisy, Daisy, give me your answer, do..."*).
 
 ---
 
-## ✨ Key Features
+## Key Features
 
-- **🔒 Independent Per-Era Historical Locks:** Every era has its own `Historical Mode (Locked)` vs. `Custom Lab Mode (Unlocked)` toggle enforcing original sample rates (`10 kHz` / `16 kHz` / `24 kHz`), 12-bit DAC quantization, filter orders, and hardware limits.
-- **🎛️ Hardware-Faithful Physical Controls:** Pre-TTS eras **replace the text box** with the actual physical controls of the era in Historical Mode:
+- **Historical Mode Accuracy:** Every era enforces its authentic original sample rates (`10 kHz` / `16 kHz` / `24 kHz`), 12-bit DAC quantization, filter orders, and hardware limits.
+- **Hardware-Faithful Physical Controls:** Pre-TTS eras **replace the text box** with the actual physical controls of the era:
   - **1939:** 10-Key Fingerboard, Buzz/Hiss Wrist-Bar, Foot Pedal Pitch, and `/p, t, k/` Stop Keys.
   - **1953:** 2D $F_1\text{--}F_2$ Stylus Coordinate Pad with switchable Lawrence PAT (Parallel) vs. Fant OVE I (Cascade) topologies.
   - **1962:** IBM 80-Column Punch-Card Deck Sequencer.
   - **1971:** 10-Pole PARCOR Parameter Tape & Live Microphone LPC Re-Synthesizer.
-- **🧠 Dedicated Per-Era Decoders:** No generic shared synth—each era runs its own faithful decoder (`decodeEra1939Voder`, `decodeEra1962KellyLochbaum`, `decodeEra1971LPC`, `decodeEra1980Klatt`, `decodeEra1990PSOLA`, `decodeEra1996UnitSelection`, `decodeEra2000MLPG`, `decodeEra2016WaveNet`, `decodeEra2017Tacotron`, `decodeMobileFrontier`).
-- **🗿 Progressive 3D Anatomical Head Engine (WebGL2):**
+- **Dedicated Per-Era Decoders:** No generic shared synth—each era runs its own faithful decoder (`decodeEra1939Voder`, `decodeEra1962KellyLochbaum`, `decodeEra1971LPC`, `decodeEra1980Klatt`, `decodeEra1990PSOLA`, `decodeEra1996UnitSelection`, `decodeEra2000MLPG`, `decodeEra2016WaveNet`, `decodeEra2017Tacotron`, `decodeMobileFrontier`).
+- **Progressive 3D Anatomical Head Engine (WebGL2 + 2D Fallback):**
   - **10 progressive meshes** scaling from **16 triangles** (1939 geometric prism) to **42,000+ triangles** (2017+ sculpted anatomical head).
   - **Opaque / Transparent (X-Ray) toggle** revealing the internal vocal tract and glottis.
   - **Full 3-axis quaternion rotation** (Yaw, Pitch, Roll — zero gimbal lock) with **live moving lips, jaw, and throat** synced to synthesis telemetry.
-- **📱 Tiered Frontier Neural Voice (`2025+`):** Auto-detects hardware to run **Kokoro-82M** (`fp32` 326 MB / `q8` 86 MB on Laptops & Desktops, `q4f16` 42 MB on Mobile WebGPU) or **Piper VITS** (~21 MB WASM SIMD for midrange Android phones), with browser `SpeechSynthesis` fallback offline.
-- **💾 Offline Multi-Format Export:** Export any rendered utterance as **Native Era WAV**, **44.1 kHz Studio WAV**, or **OGG/WebM Opus**.
+- **Tiered Frontier Neural Voice (`2025+`):** Auto-detects hardware to run **Kokoro-82M** (`fp32` 326 MB / `q8` 86 MB on Laptops & Desktops, `q4f16` 42 MB on Mobile WebGPU) or **Piper VITS** (~21 MB WASM SIMD for midrange Android phones) with real-time download progress bar and browser `SpeechSynthesis` fallback offline.
+- **Offline Multi-Format Export:** Export any rendered utterance as **Native Era WAV**, **44.1 kHz Studio WAV**, or **OGG/WebM Opus**.
 
 ---
 
-## 📜 The Eras Matrix
+## The Eras Matrix
 
 | Year | Synthesis Method | Seminal Paper | Dedicated Decoder | 3D Head LOD |
 | :--- | :--- | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Every era of speech synthesis solved the same problem—turning human intent int
 
 ---
 
-## 🛠️ Built With
+## Built With
 
 - ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat-square&logo=html5&logoColor=white) **Zero-Build Static ES6 Modules**
 - ![JavaScript](https://img.shields.io/badge/Web%20Audio%20API-F7DF1E?style=flat-square&logo=javascript&logoColor=black) **Custom DSP, Levinson-Durbin, Cholesky MLPG, & Cooley-Tukey Griffin-Lim**
@@ -92,7 +92,7 @@ Every era of speech synthesis solved the same problem—turning human intent int
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 Because the app uses ES6 modules (`type="module"`), serve it over any local static HTTP server (or host directly on GitHub Pages):
 
@@ -108,7 +108,7 @@ Then open `http://localhost:8080` in Chrome, Edge, Firefox, or Safari.
 
 ---
 
-## 📂 Project Structure
+## Project Structure
 
 ```text
 The-Eras-of-Voice-Synthesis/
@@ -141,7 +141,7 @@ The-Eras-of-Voice-Synthesis/
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 Contributions, historical DSP refinements, and new corpus samples are welcome!
 

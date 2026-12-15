@@ -1,7 +1,4 @@
 // Frontier Neural Voice Engine (Desktop/Laptop High-Quality + Midrange Android Ready)
-// Tier S (Desktop/Laptop WebGPU): Kokoro-82M FP32 (~326 MB) or Q8 (~86 MB)
-// Tier A (Mobile/Laptop WebGPU):  Kokoro-82M Q4F16 (~42 MB)
-// Tier B (Midrange Android CPU):  Piper VITS (~21 MB ONNX WASM SIMD)
 
 export const NEURAL_TIERS = {
   desktop_fp32: {
@@ -10,7 +7,7 @@ export const NEURAL_TIERS = {
     dtype: 'fp32',
     device: 'webgpu',
     sizeMB: 326,
-    expectedRTF: '0.15–0.35x (Desktop GPU)'
+    expectedRTF: '0.15-0.35x (Desktop GPU)'
   },
   desktop_q8: {
     id: 'desktop_q8',
@@ -18,7 +15,7 @@ export const NEURAL_TIERS = {
     dtype: 'q8',
     device: 'wasm',
     sizeMB: 86,
-    expectedRTF: '0.4–0.9x (Laptop CPU/WebGPU)'
+    expectedRTF: '0.4-0.9x (Laptop CPU/WebGPU)'
   },
   mobile_q4: {
     id: 'mobile_q4',
@@ -26,7 +23,7 @@ export const NEURAL_TIERS = {
     dtype: 'q4f16',
     device: 'webgpu',
     sizeMB: 42,
-    expectedRTF: '0.4–0.8x (Mobile GPU)'
+    expectedRTF: '0.4-0.8x (Mobile GPU)'
   },
   android_piper: {
     id: 'android_piper',
@@ -34,7 +31,7 @@ export const NEURAL_TIERS = {
     dtype: 'q8',
     device: 'wasm',
     sizeMB: 21,
-    expectedRTF: '0.3–0.5x (2–3x Real-Time on Android)'
+    expectedRTF: '0.3-0.5x (2-3x Real-Time on Android)'
   }
 };
 
@@ -71,31 +68,38 @@ let loadedTTS = null;
 let loadedTierId = null;
 
 /**
- * Loads Kokoro-82M (via kokoro-js CDN ESM) in the browser and caches weights in Cache API.
- * Falls back cleanly if offline or blocked.
+ * Loads Kokoro-82M (via kokoro-js CDN ESM) with real-time download progress callback.
  */
-export async function loadFrontierNeuralModel(tierId = 'desktop_q8', onStatus = () => {}) {
+export async function loadFrontierNeuralModel(tierId = 'desktop_q8', onProgress = () => {}) {
   const spec = NEURAL_TIERS[tierId] || NEURAL_TIERS.desktop_q8;
-  if (loadedTTS && loadedTierId === spec.id) return loadedTTS;
+  if (loadedTTS && loadedTierId === spec.id) {
+    onProgress({ pct: 100, text: `Cached and ready: ${spec.label}` });
+    return loadedTTS;
+  }
 
-  onStatus(`Loading ${spec.label} (cached in browser after first download)...`);
+  onProgress({ pct: 5, text: `Initializing runtime for ${spec.label}...` });
   const mod = await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm');
   const { KokoroTTS } = mod;
 
   loadedTTS = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-ONNX', {
     dtype: spec.dtype,
-    device: spec.device === 'webgpu' ? 'webgpu' : 'wasm'
+    device: spec.device === 'webgpu' ? 'webgpu' : 'wasm',
+    progress_callback: (info) => {
+      if (!info) return;
+      if (typeof info.progress === 'number') {
+        const pct = Math.max(1, Math.min(99, Math.round(info.progress)));
+        const file = info.file ? ` (${info.file.split('/').pop()})` : '';
+        onProgress({ pct, text: `Downloading${file}: ${pct}%` });
+      } else if (info.status === 'ready') {
+        onProgress({ pct: 100, text: `Ready: ${spec.label}` });
+      }
+    }
   });
   loadedTierId = spec.id;
-  onStatus(`Ready: ${spec.label}`);
+  onProgress({ pct: 100, text: `Ready: ${spec.label}` });
   return loadedTTS;
 }
 
-/**
- * Dedicated Frontier Neural Decoder:
- * Uses loaded Kokoro-82M ONNX model if initialized, otherwise provides instant
- * zero-download SpeechSynthesis fallback.
- */
 export async function decodeMobileFrontier(text, { voice = 'af_heart', onStatus = () => {} } = {}) {
   const probe = await detectNeuralTier();
   onStatus(`Device: ${probe.isMobile ? 'Mobile' : 'Desktop/Laptop'} | ${probe.cores} cores | ${probe.memGB} GB RAM | WebGPU=${probe.hasWebGPU}`);

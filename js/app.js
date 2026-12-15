@@ -1,4 +1,4 @@
-import { ERAS, isEraLocked, toggleEraLock } from './core/era-locks.js';
+import { ERAS } from './core/era-locks.js';
 import { daisyBellEvents, textToPhonemeFrames, PHONEME_DATA } from './core/g2p-frontend.js';
 import { AudioEngine } from './core/audio-engine.js';
 import { encodeWAV16, resampleLinear, downloadBlob, exportOpusBlob } from './core/export-engine.js';
@@ -46,7 +46,7 @@ function buildTelemetryTrack(events) {
 }
 
 function renderEventsForEra(eraId, events, textStr = '') {
-  const locked = isEraLocked(eraId);
+  const locked = true;
   const era = ERAS.find(e => e.id === eraId);
   const fs = era.sampleRate;
 
@@ -86,7 +86,7 @@ function renderEventsForEra(eraId, events, textStr = '') {
   if (eraId === '1962') {
     const st = create1962State();
     const chunks = [];
-    const gamma = locked ? 0.995 : parseFloat(document.getElementById('lab-kl-gamma')?.value || 0.995);
+    const gamma = 0.995;
     for (const ev of events) {
       const n = Math.max(1, Math.round(ev.dur * st.fsOut));
       const buf = new Float32Array(n);
@@ -137,9 +137,7 @@ function renderEventsForEra(eraId, events, textStr = '') {
   }
 
   if (eraId === '1990') {
-    const pitchScale = locked ? 1.0 : parseFloat(document.getElementById('lab-psola-pitch')?.value || 1.0);
-    const timeScale = locked ? 1.0 : parseFloat(document.getElementById('lab-psola-time')?.value || 1.0);
-    return decodeEra1990PSOLA(events, { pitchScale, timeScale, locked });
+    return decodeEra1990PSOLA(events, { pitchScale: 1.0, timeScale: 1.0, locked: true });
   }
 
   if (eraId === '1996') {
@@ -147,18 +145,15 @@ function renderEventsForEra(eraId, events, textStr = '') {
   }
 
   if (eraId === '2000') {
-    const useMLPG = locked ? true : (document.getElementById('lab-hmm-mlpg')?.checked ?? true);
-    return decodeEra2000MLPG(events, { useMLPG });
+    return decodeEra2000MLPG(events, { useMLPG: true });
   }
 
   if (eraId === '2016') {
-    const temp = locked ? 0.85 : parseFloat(document.getElementById('lab-wn-temp')?.value || 0.85);
-    return decodeEra2016WaveNet(events, { temperature: temp });
+    return decodeEra2016WaveNet(events, { temperature: 0.85 });
   }
 
   if (eraId === '2017') {
-    const gl = locked ? 24 : parseInt(document.getElementById('lab-taco-gl')?.value || 24, 10);
-    return decodeEra2017Tacotron(textStr || 'DAISY', events, { glIterations: gl, reductionR: 5 });
+    return decodeEra2017Tacotron(textStr || 'DAISY', events, { glIterations: 24, reductionR: 5 });
   }
 
   return renderEventsForEra('2017', events, textStr);
@@ -178,8 +173,7 @@ function renderTimeline() {
   for (const era of ERAS) {
     const btn = document.createElement('button');
     btn.className = `era-tab ${era.id === activeEraId ? 'active' : ''}`;
-    const lockIcon = isEraLocked(era.id) ? '🔒' : '🔓';
-    btn.innerHTML = `<span class="yr">${era.year} ${lockIcon}</span>${era.name}`;
+    btn.innerHTML = `<span class="yr">${era.year}</span>${era.name}`;
     btn.onclick = () => selectEra(era.id);
     bar.appendChild(btn);
   }
@@ -195,17 +189,13 @@ function selectEra(eraId) {
 
 async function renderEraPanel() {
   const era = ERAS.find(e => e.id === activeEraId);
-  const locked = isEraLocked(era.id);
+  const locked = true;
 
-  document.getElementById('era-title').textContent = `${era.year} — ${era.name}`;
+  document.getElementById('era-title').textContent = `${era.year} - ${era.name}`;
   document.getElementById('era-authors').textContent = era.authors;
   document.getElementById('decoder-badge').textContent = `${era.decoderName}()`;
   document.getElementById('era-spec').textContent =
     `Hardware/DSP: ${era.lockedSpec}\nInput: ${era.inputLabel}\n3D Head: ${era.headTrisLabel}`;
-
-  const lockBtn = document.getElementById('era-lock-btn');
-  lockBtn.className = `btn ${locked ? 'locked' : 'unlocked'}`;
-  lockBtn.textContent = locked ? '🔒 Historical Mode (Locked)' : '🔓 Custom Lab Mode (Unlocked)';
 
   const host = document.getElementById('era-controls-host');
   host.innerHTML = '';
@@ -306,9 +296,7 @@ async function renderEraPanel() {
       <div class="row">
         <button class="btn primary" id="kl-run-deck">Run Punch-Card Deck</button>
         <button class="btn" id="kl-clear-deck">Clear Deck</button>
-      </div>
-      ${!locked ? `<label class="ctrl">Custom Lab Wall Damping γ (<span id="kl-g-lbl">0.995</span>)
-        <input type="range" id="lab-kl-gamma" min="0.88" max="1.004" step="0.001" value="0.995"></label>` : ''}`;
+      </div>`;
     const pb = document.getElementById('kl-punch-btns');
     ['AA', 'IY', 'UW', 'EY', 'OW', 'M', 'N', 'S', 'D', 'G'].forEach(ph => {
       const b = document.createElement('button');
@@ -329,11 +317,6 @@ async function renderEraPanel() {
       lastRender = res;
       audio.playBuffer(res.audio, res.sampleRate, buildTelemetryTrack(evs));
     };
-    if (!locked) {
-      document.getElementById('lab-kl-gamma').oninput = e => {
-        document.getElementById('kl-g-lbl').textContent = e.target.value;
-      };
-    }
   } else if (era.id === '1971') {
     host.innerHTML = `
       <div class="spec-box">1971 LPC-10 / Atal-Hanauer Parameter Tape &amp; Live Mic PARCOR Analyzer</div>
@@ -387,17 +370,7 @@ async function renderEraPanel() {
       <div id="era-lab-extras"></div>`;
 
     const extras = document.getElementById('era-lab-extras');
-    if (era.id === '1990' && !locked) {
-      extras.innerHTML = `
-        <label class="ctrl">PSOLA Pitch Scale β <input type="range" id="lab-psola-pitch" min="0.5" max="2.0" step="0.05" value="1.0"></label>
-        <label class="ctrl">PSOLA Time Scale α <input type="range" id="lab-psola-time" min="0.5" max="2.0" step="0.05" value="1.0"></label>`;
-    } else if (era.id === '2000' && !locked) {
-      extras.innerHTML = `<label class="row" style="font-size:0.8rem"><input type="checkbox" id="lab-hmm-mlpg" checked> Enable Case 1 MLPG Trajectory Smoothing</label>`;
-    } else if (era.id === '2016' && !locked) {
-      extras.innerHTML = `<label class="ctrl">WaveNet Softmax Temperature τ <input type="range" id="lab-wn-temp" min="0.1" max="2.0" step="0.05" value="0.85"></label>`;
-    } else if (era.id === '2017' && !locked) {
-      extras.innerHTML = `<label class="ctrl">Griffin-Lim Iterations <input type="range" id="lab-taco-gl" min="2" max="60" step="1" value="24"></label>`;
-    } else if (era.id === 'mobile') {
+    if (era.id === 'mobile') {
       const probe = await detectNeuralTier();
       const opts = Object.values(NEURAL_TIERS).map(t =>
         `<option value="${t.id}" ${t.id === probe.id ? 'selected' : ''}>${t.label}</option>`
@@ -417,13 +390,27 @@ async function renderEraPanel() {
         <div class="row">
           <button class="btn warn" id="btn-load-neural" style="flex:1">Download &amp; Cache Neural Model</button>
         </div>
+        <div class="progress-wrap hidden" id="neural-progress-wrap">
+          <progress class="dl-bar" id="neural-progress" max="100" value="0"></progress>
+          <span id="neural-progress-lbl">0%</span>
+        </div>
         <div class="spec-box" id="neural-status">Hardware Probe: ${probe.cores} cores, ${probe.memGB} GB RAM, WebGPU=${probe.hasWebGPU}\nRecommended: ${probe.label} (${probe.expectedRTF})</div>`;
       document.getElementById('btn-load-neural').onclick = async () => {
         const tierId = document.getElementById('neural-tier-select').value;
         const stEl = document.getElementById('neural-status');
+        const pWrap = document.getElementById('neural-progress-wrap');
+        const pBar = document.getElementById('neural-progress');
+        const pLbl = document.getElementById('neural-progress-lbl');
+        pWrap.classList.remove('hidden');
         try {
-          await loadFrontierNeuralModel(tierId, (msg) => { stEl.textContent = msg; });
+          await loadFrontierNeuralModel(tierId, ({ pct, text }) => {
+            pBar.value = pct;
+            pLbl.textContent = text;
+            stEl.textContent = text;
+          });
         } catch (err) {
+          pBar.value = 0;
+          pLbl.textContent = 'Download failed';
           stEl.textContent = `Could not load ONNX weights (${err.message}). Browser TTS fallback remains active.`;
         }
       };
@@ -456,12 +443,6 @@ async function renderEraPanel() {
 }
 
 // Top-level controls
-document.getElementById('era-lock-btn').onclick = () => {
-  toggleEraLock(activeEraId);
-  renderTimeline();
-  renderEraPanel();
-};
-
 document.getElementById('btn-daisy').onclick = () => {
   const evs = daisyBellEvents(true);
   const res = renderEventsForEra(activeEraId, evs, 'DAISY DAISY GIVE ME YOUR ANSWER DO');

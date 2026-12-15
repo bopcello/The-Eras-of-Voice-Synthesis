@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ten Eras of Speech Synthesis (1939–2025+)</title>
+  <title>The Eras of Voice Synthesis (1939-2025+)</title>
   <link rel="stylesheet" href="css/studio.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <h1>Ten Eras of Speech Synthesis (1939–2025+)</h1>
-      <p>From Dudley's Voder &amp; Kelly-Lochbaum 1961 IBM 704 to Mobile Frontier Neural TTS</p>
+      <h1>The Eras of Voice Synthesis (1939-2025+)</h1>
+      <p>From Dudley's Voder and Kelly-Lochbaum 1961 IBM 704 to Frontier Neural TTS</p>
     </div>
     <div class="row">
-      <button class="btn primary" id="btn-daisy">▶ Play "Daisy Bell" Benchmark</button>
-      <button class="btn" id="btn-stop">■ Stop</button>
+      <button class="btn primary" id="btn-daisy">Play "Daisy Bell" Benchmark</button>
+      <button class="btn" id="btn-stop">Stop</button>
       <button class="btn" id="btn-export-native">Export Native WAV</button>
       <button class="btn" id="btn-export-studio">Export 44.1k WAV</button>
       <button class="btn" id="btn-export-opus">Export Opus</button>
@@ -24,7 +24,7 @@
   <nav class="timeline" id="timeline"></nav>
 
   <main class="main-grid">
-    <!-- Left Column: Era Controls & Per-Era Historical Lock -->
+    <!-- Left Column: Era Controls -->
     <section class="card">
       <div class="card-header">
         <div>
@@ -32,10 +32,6 @@
           <div style="font-size:0.74rem;color:var(--muted)" id="era-authors"></div>
         </div>
         <span class="badge" id="decoder-badge">decodeEra()</span>
-      </div>
-
-      <div class="row">
-        <button class="btn locked" id="era-lock-btn" style="flex:1">🔒 Historical Mode (Locked)</button>
       </div>
 
       <div class="spec-box" id="era-spec"></div>
@@ -68,15 +64,14 @@
       <canvas id="head-canvas" width="420" height="340"></canvas>
       <div class="row">
         <button class="btn primary" id="head-xray-btn" style="flex:1">Mode: Opaque Solid</button>
-        <button class="btn" id="head-roll-left">↺ Roll Z-</button>
-        <button class="btn" id="head-roll-right">↻ Roll Z+</button>
+        <button class="btn" id="head-roll-left">Roll Z-</button>
+        <button class="btn" id="head-roll-right">Roll Z+</button>
         <button class="btn" id="head-reset-btn">Reset Axes</button>
       </div>
-      <div class="spec-box">Drag to rotate Yaw/Pitch · Shift+Drag or Roll buttons for Z-axis · Lips &amp; throat animate live with synthesis.</div>
+      <div class="spec-box">Drag to rotate Yaw/Pitch. Shift+Drag or Roll buttons for Z-axis. Lips and throat animate live with synthesis.</div>
     </section>
   </main>
 
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
-
